@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn(){return request.auth!=null;}
+  function admin(){return signedIn()&&request.auth.token.admin==true;}
+  function mainAdmin(){return signedIn()&&request.auth.token.mainAdmin==true;}
+  match /users/{uid}{allow create:if signedIn()&&request.auth.uid==uid;allow read,update:if admin()||(signedIn()&&request.auth.uid==uid);allow delete:if admin();}
+  match /products/{id}{allow read:if resource.data.active==true||admin();allow create,update,delete:if admin();}
+  match /categories/{id}{allow read:if true;allow write:if admin();}
+  match /orders/{id}{allow create:if signedIn()&&request.resource.data.userId==request.auth.uid;allow read:if admin()||(signedIn()&&resource.data.userId==request.auth.uid);allow update,delete:if admin();}
+  match /productRequests/{id}{allow create:if signedIn()&&request.resource.data.userId==request.auth.uid;allow read:if admin()||(signedIn()&&resource.data.userId==request.auth.uid);allow update,delete:if admin();}
+  match /payments/{id}{allow create:if signedIn()&&request.resource.data.userId==request.auth.uid;allow read:if admin()||(signedIn()&&resource.data.userId==request.auth.uid);allow update,delete:if admin();}
+  match /notifications/{id}{allow read:if admin()||(signedIn()&&resource.data.userId==request.auth.uid);allow write:if admin();}
+  match /settings/{id}{allow read:if true;allow write:if mainAdmin();}
+ }
+}
